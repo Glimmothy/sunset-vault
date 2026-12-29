@@ -313,7 +313,11 @@ final class AppStore {
             let all = try secure.passwords(for: data.accounts.map(\.id), approval)
             let shared = Set(Dictionary(grouping: all.keys, by: { all[$0]! }).values.filter { $0.count > 1 }.flatMap { $0 })
             change(String(localized: "Checked for reused passwords")) { data in
-                for i in data.accounts.indices { data.accounts[i].passwordReused = shared.contains(data.accounts[i].id) }
+                for i in data.accounts.indices {
+                    data.accounts[i].passwordReused = shared.contains(data.accounts[i].id)
+                    // Ratings saved by an older version may be too kind.
+                    if let password = all[data.accounts[i].id] { data.accounts[i].passwordStrength = PasswordStrength(password).level }
+                }
             }
             show(Toast(text: shared.isEmpty ? String(localized: "No passwords are used twice") : String(localized: "\(shared.count) accounts share a password")))
         }
