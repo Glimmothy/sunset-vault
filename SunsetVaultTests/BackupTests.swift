@@ -194,4 +194,22 @@ final class BackupTests: XCTestCase {
         XCTAssertEqual(store.account(bank.id)?.passwordStrength, PasswordStrength("fake-changed-later").level)
         XCTAssertEqual(store.account(bank.id)?.passwordChanged, backup.created)
     }
+
+    func testFailedUndoOfARestoreLosesNothing() async throws {
+        let storage = MemoryStorage(), store = makeStore(storage); await store.finishSetup(emails: [], demo: true)
+        let before = store.data, passwords = try all(store), c = sample()
+        _ = await store.restore(c)
+        let folder = store.secure.folder.path
+        // First the file can't be saved, then the Keychain refuses.
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder)
+        await store.undoRestore()
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder)
+        XCTAssertNotNil(store.errorText)
+        storage.failNextSave = true
+        await store.undoRestore()
+        store.lock(); await store.unlock()
+        XCTAssertEqual(store.data, c.vault); XCTAssertEqual(try all(store), c.passwords); XCTAssertTrue(store.canUndoRestore)
+        await store.undoRestore()
+        XCTAssertEqual(store.data, before); XCTAssertEqual(try all(store), passwords)
+    }
 }

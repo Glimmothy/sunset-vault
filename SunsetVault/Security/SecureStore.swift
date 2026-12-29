@@ -328,8 +328,14 @@ final class SecureStore {
         let data = try read(fileBeforeRestore, vaultKey)
         ring.passwords = before
         ring.beforeRestore = nil
-        try write(ring)
-        try save(data)
+        let restored = try Data(contentsOf: file)
+        do {
+            try save(data)
+            try write(ring)
+        } catch {
+            try? restored.write(to: file, options: .atomic)
+            throw error
+        }
         try? FileManager.default.removeItem(at: fileBeforeRestore)
         return data
     }
