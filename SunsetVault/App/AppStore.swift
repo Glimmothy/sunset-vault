@@ -91,6 +91,7 @@ final class AppStore {
     @ObservationIgnored weak var undo: UndoManager?
     @ObservationIgnored private var lastActivity = Date.now
     @ObservationIgnored private var isUnlocking = false
+    @ObservationIgnored private var deleted: Set<UUID> = []
     /// The saved data or its key can't be read, so the lock screen offers a restore.
     private(set) var needsRescue = false
     private(set) var canUndoRestore = false
@@ -152,7 +153,6 @@ final class AppStore {
         phase = .unlocked
         needsRescue = false
         canUndoRestore = secure.canUndoRestore
-        cleanUpPasswords()
         refreshReminders()
     }
 
@@ -168,9 +168,10 @@ final class AppStore {
         phase = .locked
     }
 
-    /// Passwords of deleted accounts stay until here, so a delete can be undone.
+    /// Passwords of deleted accounts stay until here, so a delete can be undone. Only accounts deleted since
+    /// unlocking count: an account that is merely missing may come from an older copy of the data file.
     private func cleanUpPasswords() {
-        do { try secure.keepOnly(Set(data.accounts.map(\.id))) } catch { errorText = error.localizedDescription }
+        do { try secure.forget(deleted.subtracting(data.accounts.map(\.id))); deleted = [] } catch { errorText = error.localizedDescription }
     }
 
     func noteActivity() { lastActivity = .now }
@@ -198,6 +199,7 @@ final class AppStore {
             return false
         }
         data = new
+        deleted.formUnion(Set(old.accounts.map(\.id)).subtracting(new.accounts.map(\.id)))
         undo?.registerUndo(withTarget: self) { store in
             MainActor.assumeIsolated { _ = store.replace(with: old, undoName: undoName) }
         }

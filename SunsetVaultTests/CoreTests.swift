@@ -56,7 +56,7 @@ final class SecureStoreTests: XCTestCase {
         let a = UUID(), b = UUID()
         try store.setPasswords([a: "fake-å-🔑-1", b: "fake-2"])
         XCTAssertEqual(try store.passwords(for: [a, b], LAContext()), [a: "fake-å-🔑-1", b: "fake-2"])
-        try store.keepOnly([b])
+        try store.forget([a])
         XCTAssertEqual(try store.passwords(for: [a, b], LAContext()), [b: "fake-2"])
     }
 

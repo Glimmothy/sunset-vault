@@ -292,9 +292,9 @@ final class SecureStore {
     }
 
     /// Deleted accounts keep their password until the app locks, so delete can be undone.
-    func keepOnly(_ ids: Set<UUID>) throws {
-        guard var ring = keyring, ring.passwords.keys.contains(where: { !ids.contains($0) }) else { return }
-        ring.passwords = ring.passwords.filter { ids.contains($0.key) }
+    func forget(_ ids: Set<UUID>) throws {
+        guard var ring = keyring, ring.passwords.keys.contains(where: ids.contains) else { return }
+        ring.passwords = ring.passwords.filter { !ids.contains($0.key) }
         try write(ring)
     }
 
