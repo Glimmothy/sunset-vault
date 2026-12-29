@@ -7,7 +7,7 @@
 **A private Mac app for your accounts, passwords and subscriptions.**<br>
 It helps you move everything off an old or hacked email, one account at a time.
 
-[Download](https://github.com/emilfurst21-del/sunset-vault/releases) · [User guide](docs/GUIDE.md) · [Security review](docs/SECURITY.md) · [What changed](CHANGELOG.md) · [Contribute](CONTRIBUTING.md)
+[Download](https://github.com/Glimmothy/sunset-vault/releases) · [User guide](docs/GUIDE.md) · [Security review](docs/SECURITY.md) · [What changed](CHANGELOG.md) · [Contribute](CONTRIBUTING.md)
 
 macOS 27 or later · Native SwiftUI · No internet access · No third-party code · MIT license
 
@@ -58,7 +58,7 @@ Everything in these pictures is made up.
 
 ## Install
 
-1. Open [Releases](https://github.com/emilfurst21-del/sunset-vault/releases), pick a version and download the `Sunset-Vault` zip under **Assets**.
+1. Open [Releases](https://github.com/Glimmothy/sunset-vault/releases), pick a version and download the `Sunset-Vault` zip under **Assets**.
 2. Double-click the zip, then drag **Sunset Vault** into your Applications folder.
 3. Open it. **macOS will block it the first time**, because the app isn't checked by Apple. That check needs a paid developer membership.
 4. Go to **System Settings > Privacy & Security**, scroll down and click **Open Anyway**. You do this once per downloaded version.
@@ -70,7 +70,7 @@ After an update, macOS may ask whether Sunset Vault can use its Keychain item. E
 ## Go back to an older version
 
 1. In Sunset Vault, choose **File > Make a backup**, then quit the app.
-2. Download the older zip from [Releases](https://github.com/emilfurst21-del/sunset-vault/releases) and replace the app in Applications.
+2. Download the older zip from [Releases](https://github.com/Glimmothy/sunset-vault/releases) and replace the app in Applications.
 
 > [!CAUTION]
 > Your data is stored outside the app, so replacing the app doesn't delete it. But an older version may not understand data saved by a newer one. If that happens it says so and changes nothing. Versions before 0.6 can't open backups.
@@ -112,7 +112,7 @@ The app is in English and ready for more. For Swedish:
 You need Xcode 27.
 
 ```bash
-git clone https://github.com/emilfurst21-del/sunset-vault.git
+git clone https://github.com/Glimmothy/sunset-vault.git
 cd sunset-vault
 open SunsetVault.xcodeproj
 ```
