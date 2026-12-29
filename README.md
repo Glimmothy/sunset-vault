@@ -119,7 +119,7 @@ The app is in English and ready for more. For Swedish:
 
 1. Open the project in Xcode and click `Localizable` in `SunsetVault/Resources`.
 2. Choose **Swedish** in the list and fill in the texts.
-3. After changing texts in the code, build once and run `scripts/update-strings.sh` to collect the new ones.
+3. If you changed texts in the code, collect the new ones as described in [CONTRIBUTING.md](CONTRIBUTING.md#make-a-change).
 
 ## Build it yourself
 
