@@ -385,14 +385,16 @@ final class AppStore {
     }
 
     /// Writes the backup, then opens it again from disk to prove that it can be restored.
+    /// Themes are left out of the comparison, because opening a file rounds their colors.
     func makeBackup(password: String, to url: URL) async -> Bool {
         var done = false
         await attempt {
             let approval = try await Gate.approve(String(localized: "back up your passwords"))
             let contents = BackupContents(vault: data, passwords: try secure.passwords(for: data.accounts.map(\.id), approval), themes: themes.custom)
             try await Task.detached {
-                try Backup.seal(contents, password: password).write(to: url)
-                guard try Backup.open(Data(contentsOf: url), password: password) == contents else { throw BackupError.damaged }
+                try Backup.seal(contents, password: password).write(to: url, options: .atomic)
+                let saved = try Backup.open(Data(contentsOf: url), password: password)
+                guard saved.vault == contents.vault, saved.passwords == contents.passwords, saved.themes.map(\.id) == contents.themes.map(\.id) else { throw BackupError.damaged }
             }.value
             prefs.lastBackup = contents.created
             done = true

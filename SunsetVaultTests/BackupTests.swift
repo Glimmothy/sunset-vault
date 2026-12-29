@@ -212,4 +212,28 @@ final class BackupTests: XCTestCase {
         await store.undoRestore()
         XCTAssertEqual(store.data, before); XCTAssertEqual(try all(store), passwords)
     }
+
+    func testBackupWorksWithYourOwnTheme() async throws {
+        let store = makeStore(); await store.finishSetup(emails: [], demo: true)
+        // A color picker gives numbers that a hex color can't hold exactly.
+        var theme = ThemeSpec.miami; theme.id = UUID(); theme.accent = RGB(r: 0.1234, g: 0.5678, b: 0.9012)
+        try store.themes.save(theme)
+        let url = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString + ".sunsetvault")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let ok = await store.makeBackup(password: password, to: url)
+        XCTAssertTrue(ok, store.errorText ?? "")
+        XCTAssertEqual(try Backup.open(Data(contentsOf: url), password: password).themes.map(\.id), [theme.id])
+    }
+
+    func testFailedBackupKeepsTheOneItWouldReplace() async throws {
+        let store = makeStore(); await store.finishSetup(emails: [], demo: true)
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString), url = folder.appending(path: "mine.sunsetvault")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path); try? FileManager.default.removeItem(at: folder) }
+        let good = Data("an older good backup".utf8)
+        try good.write(to: url)
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder.path)
+        let ok = await store.makeBackup(password: password, to: url)
+        XCTAssertFalse(ok); XCTAssertEqual(try Data(contentsOf: url), good); XCTAssertNil(store.prefs.lastBackup)
+    }
 }
