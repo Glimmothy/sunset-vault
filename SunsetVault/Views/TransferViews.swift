@@ -203,7 +203,7 @@ struct ExportSheet: View {
                 .pickerStyle(.radioGroup).labelsHidden().font(.system(size: 14))
                 Text(chosen.isEmpty ? String(localized: "There is nothing to export. Demo passwords are never exported.") : chosen.count == 1 ? String(localized: "1 password will be exported.") : String(localized: "\(chosen.count) passwords will be exported."))
                     .font(.system(size: 14)).foregroundStyle(look.secondary)
-                WarningBox(String(localized: "The file will hold these passwords as readable text. Delete it as soon as you have imported it. Passwords never replaces a password it already has, so change those by hand there."))
+                WarningBox(String(localized: "The file will hold these passwords, and the notes of their accounts, as readable text. Archived accounts are left out. Delete it as soon as you have imported it. Passwords never replaces a password it already has, so change those by hand there."))
                 HStack {
                     Spacer()
                     Button("Cancel") { dismiss() }.buttonStyle(QuietButton()).keyboardShortcut(.cancelAction)

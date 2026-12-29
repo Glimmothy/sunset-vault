@@ -27,8 +27,20 @@ final class PasswordTests: XCTestCase {
     }
     func testStrengthOrder() {
         for weak in ["", "aaaaaaaaaaaaaaaa", "12345678901234", "password", "Password123", "qwerty"] { XCTAssertLessThan(PasswordStrength(weak).level, 2, weak) }
-        XCTAssertGreaterThanOrEqual(PasswordStrength(PasswordRecipe().make()).level, 3)
-        XCTAssertEqual(PasswordStrength(PasswordRecipe(length: 32).make()).level, 4)
+        XCTAssertEqual(PasswordStrength("k7#Tq9.mXw2=Zr").level, 3)
+        XCTAssertEqual(PasswordStrength("k7#Tq9.mXw2=Zr4&Hd8:bNf3").level, 4)
+    }
+    /// A name, a team or a city with a year is among the first things a guesser tries.
+    func testWordsWithAYearAreWeak() {
+        for weak in ["Charlotte1987", "Liverpool2024", "Stockholm2026", "MyDogBella1", "Göteborg1999!", "Liverpool FC 2024!"] {
+            XCTAssertLessThan(PasswordStrength(weak).level, 2, weak); XCTAssertFalse(Backup.accepts(weak), weak)
+        }
+        for good in ["violet harbor 27 lamps", "copper lantern river moss"] { XCTAssertTrue(Backup.accepts(good), good) }
+        // Generated passwords must never be called weak, whatever letters they happen to get.
+        for _ in 0..<2000 {
+            XCTAssertTrue(Backup.accepts(PasswordRecipe().make()))
+            XCTAssertTrue(Backup.accepts(PasswordRecipe(upper: false, digits: false, symbols: false).make()))
+        }
     }
     func testClipboardClearsOnlyItsOwnText() async throws {
         let board = NSPasteboard(name: .init("sunset-test-\(UUID().uuidString)"))

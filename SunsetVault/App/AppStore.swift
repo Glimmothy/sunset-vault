@@ -91,6 +91,7 @@ final class AppStore {
     @ObservationIgnored weak var undo: UndoManager?
     @ObservationIgnored private var lastActivity = Date.now
     @ObservationIgnored private var isUnlocking = false
+    @ObservationIgnored private var deleted: Set<UUID> = []
     /// The saved data or its key can't be read, so the lock screen offers a restore.
     private(set) var needsRescue = false
     private(set) var canUndoRestore = false
@@ -140,7 +141,7 @@ final class AppStore {
         await attempt {
             let approval = try await Gate.approve(String(localized: "open Sunset Vault"))
             do { data = try secure.unlock(approval) } catch let error as VaultError {
-                needsRescue = error == .damagedVault || error == .keyMissing
+                needsRescue = [.damagedVault, .keyMissing, .wrongKey].contains(error)
                 throw error
             }
             unlocked()
@@ -152,7 +153,6 @@ final class AppStore {
         phase = .unlocked
         needsRescue = false
         canUndoRestore = secure.canUndoRestore
-        cleanUpPasswords()
         refreshReminders()
     }
 
@@ -168,9 +168,10 @@ final class AppStore {
         phase = .locked
     }
 
-    /// Passwords of deleted accounts stay until here, so a delete can be undone.
+    /// Passwords of deleted accounts stay until here, so a delete can be undone. Only accounts deleted since
+    /// unlocking count: an account that is merely missing may come from an older copy of the data file.
     private func cleanUpPasswords() {
-        do { try secure.keepOnly(Set(data.accounts.map(\.id))) } catch { errorText = error.localizedDescription }
+        do { try secure.forget(deleted.subtracting(data.accounts.map(\.id))); deleted = [] } catch { errorText = error.localizedDescription }
     }
 
     func noteActivity() { lastActivity = .now }
@@ -198,6 +199,7 @@ final class AppStore {
             return false
         }
         data = new
+        deleted.formUnion(Set(old.accounts.map(\.id)).subtracting(new.accounts.map(\.id)))
         undo?.registerUndo(withTarget: self) { store in
             MainActor.assumeIsolated { _ = store.replace(with: old, undoName: undoName) }
         }
@@ -311,7 +313,11 @@ final class AppStore {
             let all = try secure.passwords(for: data.accounts.map(\.id), approval)
             let shared = Set(Dictionary(grouping: all.keys, by: { all[$0]! }).values.filter { $0.count > 1 }.flatMap { $0 })
             change(String(localized: "Checked for reused passwords")) { data in
-                for i in data.accounts.indices { data.accounts[i].passwordReused = shared.contains(data.accounts[i].id) }
+                for i in data.accounts.indices {
+                    data.accounts[i].passwordReused = shared.contains(data.accounts[i].id)
+                    // Ratings saved by an older version may be too kind.
+                    if let password = all[data.accounts[i].id] { data.accounts[i].passwordStrength = PasswordStrength(password).level }
+                }
             }
             show(Toast(text: shared.isEmpty ? String(localized: "No passwords are used twice") : String(localized: "\(shared.count) accounts share a password")))
         }
@@ -383,14 +389,16 @@ final class AppStore {
     }
 
     /// Writes the backup, then opens it again from disk to prove that it can be restored.
+    /// Themes are left out of the comparison, because opening a file rounds their colors.
     func makeBackup(password: String, to url: URL) async -> Bool {
         var done = false
         await attempt {
             let approval = try await Gate.approve(String(localized: "back up your passwords"))
             let contents = BackupContents(vault: data, passwords: try secure.passwords(for: data.accounts.map(\.id), approval), themes: themes.custom)
             try await Task.detached {
-                try Backup.seal(contents, password: password).write(to: url)
-                guard try Backup.open(Data(contentsOf: url), password: password) == contents else { throw BackupError.damaged }
+                try Backup.seal(contents, password: password).write(to: url, options: .atomic)
+                let saved = try Backup.open(Data(contentsOf: url), password: password)
+                guard saved.vault == contents.vault, saved.passwords == contents.passwords, saved.themes.map(\.id) == contents.themes.map(\.id) else { throw BackupError.damaged }
             }.value
             prefs.lastBackup = contents.created
             done = true
@@ -404,9 +412,11 @@ final class AppStore {
         let asked = phase
         await attempt {
             guard asked != .locked || needsRescue else { throw VaultError.locked }
-            _ = try await Gate.approve(String(localized: "restore a backup"))
+            let approval = try await Gate.approve(String(localized: "restore a backup"))
             // The app may have locked itself behind the prompt. Going on would replace data without a way back.
             guard phase == asked else { throw VaultError.locked }
+            var contents = contents
+            if phase == .locked { contents.keep(secure.survivingPasswords(for: contents.vault.accounts.map(\.id), approval)) }
             if phase == .unlocked { try secure.replaceAll(with: contents.vault, passwords: contents.passwords) }
             else { try secure.create(with: contents.vault, passwords: contents.passwords, replacing: true) }
             undo?.removeAllActions(withTarget: self)

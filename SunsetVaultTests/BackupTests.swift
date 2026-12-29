@@ -150,4 +150,90 @@ final class BackupTests: XCTestCase {
         await store.eraseEverything()
         XCTAssertTrue(try FileManager.default.contentsOfDirectory(atPath: store.secure.folder.path).filter { $0.hasPrefix("vault") }.isEmpty)
     }
+
+    /// A new Mac has a different chip, so the copied key can't work there. The lock screen must offer a restore.
+    func testDataCopiedToAnotherMacCanBeRescued() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString), storage = MemoryStorage()
+        func mac(_ keys: DeviceKeys) -> AppStore {
+            AppStore(folder: folder, storage: storage, keys: keys, defaults: UserDefaults(suiteName: "test-\(UUID().uuidString)")!)
+        }
+        Gate.skipForDemo = true
+        let old = mac(.test); await old.finishSetup(emails: [], demo: true); old.lock()
+        let other = TestKey(key: .init())
+        let new = mac(DeviceKeys(create: { other }, load: { _ in other }))
+        await new.unlock()
+        XCTAssertEqual(new.phase, .locked); XCTAssertTrue(new.needsRescue)
+        let c = sample(), ok = await new.restore(c)
+        XCTAssertTrue(ok); XCTAssertEqual(new.data, c.vault); XCTAssertEqual(try all(new), c.passwords)
+    }
+
+    func testCancellingUnlockDoesNotOfferARestore() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString), storage = MemoryStorage()
+        Gate.skipForDemo = true
+        let first = AppStore(folder: folder, storage: storage, keys: .test, defaults: UserDefaults(suiteName: "test-\(UUID().uuidString)")!)
+        await first.finishSetup(emails: [], demo: true)
+        let store = AppStore(folder: folder, storage: storage, keys: DeviceKeys(create: DeviceKeys.test.create, load: { _ in throw LAError(.userCancel) }),
+                             defaults: UserDefaults(suiteName: "test-\(UUID().uuidString)")!)
+        await store.unlock()
+        XCTAssertEqual(store.phase, .locked); XCTAssertFalse(store.needsRescue); XCTAssertNil(store.errorText)
+    }
+
+    /// Only the data file is damaged, so the newer passwords in the Keychain must win over the older ones in the backup.
+    func testRescueKeepsPasswordsChangedAfterTheBackup() async throws {
+        let store = makeStore(); await store.finishSetup(emails: [], demo: true)
+        let bank = store.data.accounts[0], other = store.data.accounts[1]
+        let backup = BackupContents(vault: store.data, passwords: try all(store), themes: [])
+        store.setPassword("fake-changed-later", for: bank)
+        store.lock()
+        try Data("SVLT1garbage".utf8).write(to: store.secure.file)
+        await store.unlock()
+        let ok = await store.restore(backup)
+        XCTAssertTrue(ok)
+        let now = try all(store)
+        XCTAssertEqual(now[bank.id], "fake-changed-later"); XCTAssertEqual(now[other.id], backup.passwords[other.id]); XCTAssertEqual(now.count, backup.passwords.count)
+        XCTAssertEqual(store.account(bank.id)?.passwordStrength, PasswordStrength("fake-changed-later").level)
+        XCTAssertEqual(store.account(bank.id)?.passwordChanged, backup.created)
+    }
+
+    func testFailedUndoOfARestoreLosesNothing() async throws {
+        let storage = MemoryStorage(), store = makeStore(storage); await store.finishSetup(emails: [], demo: true)
+        let before = store.data, passwords = try all(store), c = sample()
+        _ = await store.restore(c)
+        let folder = store.secure.folder.path
+        // First the file can't be saved, then the Keychain refuses.
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder)
+        await store.undoRestore()
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder)
+        XCTAssertNotNil(store.errorText)
+        storage.failNextSave = true
+        await store.undoRestore()
+        store.lock(); await store.unlock()
+        XCTAssertEqual(store.data, c.vault); XCTAssertEqual(try all(store), c.passwords); XCTAssertTrue(store.canUndoRestore)
+        await store.undoRestore()
+        XCTAssertEqual(store.data, before); XCTAssertEqual(try all(store), passwords)
+    }
+
+    func testBackupWorksWithYourOwnTheme() async throws {
+        let store = makeStore(); await store.finishSetup(emails: [], demo: true)
+        // A color picker gives numbers that a hex color can't hold exactly.
+        var theme = ThemeSpec.miami; theme.id = UUID(); theme.accent = RGB(r: 0.1234, g: 0.5678, b: 0.9012)
+        try store.themes.save(theme)
+        let url = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString + ".sunsetvault")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let ok = await store.makeBackup(password: password, to: url)
+        XCTAssertTrue(ok, store.errorText ?? "")
+        XCTAssertEqual(try Backup.open(Data(contentsOf: url), password: password).themes.map(\.id), [theme.id])
+    }
+
+    func testFailedBackupKeepsTheOneItWouldReplace() async throws {
+        let store = makeStore(); await store.finishSetup(emails: [], demo: true)
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString), url = folder.appending(path: "mine.sunsetvault")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path); try? FileManager.default.removeItem(at: folder) }
+        let good = Data("an older good backup".utf8)
+        try good.write(to: url)
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder.path)
+        let ok = await store.makeBackup(password: password, to: url)
+        XCTAssertFalse(ok); XCTAssertEqual(try Data(contentsOf: url), good); XCTAssertNil(store.prefs.lastBackup)
+    }
 }

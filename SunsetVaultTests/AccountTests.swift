@@ -77,4 +77,19 @@ final class AccountTests: XCTestCase {
         XCTAssertEqual(store.phase, .welcome)
         XCTAssertFalse(store.secure.exists)
     }
+
+    /// An older copy of the data file, such as one from Time Machine, does not know the newest accounts.
+    func testOlderDataFileDoesNotDeleteNewerPasswords() async throws {
+        let store = await makeStore()
+        let older = try Data(contentsOf: store.secure.file)
+        let account = Account(service: "New Bank")
+        store.save(account); store.setPassword("fake", for: account)
+        store.lock()
+        let newer = try Data(contentsOf: store.secure.file)
+        try older.write(to: store.secure.file)
+        await store.unlock(); store.lock()
+        try newer.write(to: store.secure.file)
+        await store.unlock()
+        XCTAssertEqual(try store.secure.passwords(for: [account.id], .init()), [account.id: "fake"])
+    }
 }

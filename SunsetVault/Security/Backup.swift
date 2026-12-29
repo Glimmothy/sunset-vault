@@ -21,6 +21,20 @@ struct BackupContents: Codable, Equatable {
     var vault: VaultData
     var passwords: [UUID: String]
     var themes: [ThemeSpec]
+
+    /// Passwords still in this Mac's Keychain win: one that differs was changed after the backup was made.
+    mutating func keep(_ surviving: [UUID: String]) {
+        for i in vault.accounts.indices {
+            let id = vault.accounts[i].id
+            guard let password = surviving[id], password != passwords[id] else { continue }
+            passwords[id] = password
+            vault.accounts[i].hasPassword = true
+            vault.accounts[i].passwordStrength = PasswordStrength(password).level
+            vault.accounts[i].passwordReused = false
+            vault.accounts[i].passwordChanged = created
+            vault.accounts[i].exported = nil
+        }
+    }
 }
 
 /// Encrypted backup file, made only of Apple's building blocks: PBKDF2-HMAC-SHA256 turns the backup

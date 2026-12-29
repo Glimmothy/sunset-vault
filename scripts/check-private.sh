@@ -9,6 +9,11 @@ KEYS=$(git grep --cached -IlE 'BEGIN [A-Z ]*PRIVATE[ ]KEY|gh[pousr]_[A-Za-z0-9]{
 # Folder names on a Mac hold the owner's name.
 HOMES=$(git grep --cached -IhoE '/Users/[A-Za-z0-9._-]+' | grep -v '^/Users/Shared$' | sort -u)
 WHO=$(git config user.email | grep -v 'users.noreply.github.com$')
-if [[ -n "$BAD$MAIL$KEYS$HOMES$WHO" ]]; then
-  echo "Stopped: private data found"; echo "$BAD\n$MAIL\n$KEYS\n$HOMES\n$WHO" | sed '/^$/d'; exit 1
+# Your own address is your choice, so this only warns.
+if [[ -n "$WHO" ]]; then
+  echo "Note: your commits will show $WHO to everyone. To hide it, use the noreply address from github.com/settings/emails:"
+  echo "  git config user.email <noreply address>"
+fi
+if [[ -n "$BAD$MAIL$KEYS$HOMES" ]]; then
+  echo "Stopped: private data found"; echo "$BAD\n$MAIL\n$KEYS\n$HOMES" | sed '/^$/d'; exit 1
 fi

@@ -206,7 +206,7 @@ struct LockView: View {
                 if store.needsRescue {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("Your data can't be opened on this Mac").font(.system(size: 14, weight: .medium))
-                        Text("Restore a backup to get everything back, or start over with an empty app.").font(.system(size: 14)).foregroundStyle(look.secondary)
+                        Text("Restore a backup to get back what is in it, or start over with an empty app.").font(.system(size: 14)).foregroundStyle(look.secondary)
                         HStack(spacing: 8) {
                             Button("Restore a backup") { store.transfer = .restore }.buttonStyle(QuietButton())
                             Button("Start over") { startingOver = true }.buttonStyle(QuietButton(danger: true))

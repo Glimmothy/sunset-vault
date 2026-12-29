@@ -31,27 +31,40 @@ struct PasswordRecipe: Equatable {
 }
 
 /// A rough estimate of how long guessing would take, from 0 (very weak) to 4 (very strong).
+/// A guesser tries words, names and years first, so those count as one guess each and not letter by letter.
 struct PasswordStrength {
     let bits: Double
     let level: Int
-    private static let common = ["password", "123456", "qwerty", "admin", "welcome", "letmein", "iloveyou", "summer", "winter", "sommar", "hejsan", "losenord", "lösenord", "abc123", "football", "dragon"]
+    private static let common: Set<String> = ["password", "qwerty", "admin", "welcome", "letmein", "iloveyou", "summer", "winter", "sommar", "hejsan", "losenord", "football", "dragon"]
 
     init(_ password: String) {
-        let chars = Array(password), low = password.lowercased()
-        var pool = 0.0
-        if chars.contains(where: \.isLowercase) { pool += 26 }
-        if chars.contains(where: \.isUppercase) { pool += 26 }
-        if chars.contains(where: \.isNumber) { pool += 10 }
-        if chars.contains(where: { !$0.isLetter && !$0.isNumber }) { pool += 20 }
-        // Repeats and runs like "aaa" or "1234" add almost nothing.
-        var counted = 0.0
-        for i in chars.indices {
-            guard i > 0, let a = chars[i - 1].unicodeScalars.first?.value, let b = chars[i].unicodeScalars.first?.value else { counted += 1; continue }
-            counted += abs(Int(a) - Int(b)) <= 1 ? 0.25 : 1
+        let chars = Array(password)
+        let letter = log2(chars.contains(where: \.isUppercase) && chars.contains(where: \.isLowercase) ? 52.0 : 26)
+        var total = 0.0, i = 0
+        while i < chars.count {
+            // One word: letters in a row, where a capital starts a new word unless all are capitals.
+            var end = i + 1
+            if chars[i].isLetter {
+                while end < chars.count, chars[end].isLowercase || (chars[end].isUppercase && chars[i..<end].allSatisfy(\.isUppercase)) { end += 1 }
+            } else if chars[i].isNumber {
+                while end < chars.count, chars[end].isNumber { end += 1 }
+            }
+            let part = chars[i..<end], text = String(part).folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+            let each = chars[i].isLetter ? letter : log2(chars[i].isNumber ? 10.0 : 20)
+            // Repeats and runs like "aaa" or "1234" add almost nothing.
+            var value = part.indices.reduce(0.0) { sum, n in
+                guard n > part.startIndex, let a = chars[n - 1].unicodeScalars.first?.value, let b = chars[n].unicodeScalars.first?.value else { return sum + each }
+                return sum + each * (abs(Int(a) - Int(b)) <= 1 ? 0.25 : 1)
+            }
+            if chars[i].isLetter, part.count >= 4, text.contains(where: "aeiouy".contains) {
+                let word = Self.common.contains(text) ? 6.0 : 13
+                value = min(value, word + Double(max(0, part.count - 10)) * each)
+            } else if part.count == 4, text.hasPrefix("19") || text.hasPrefix("20") { value = min(value, 7) }
+            total += value
+            i = end
         }
-        counted = min(counted, Double(Set(chars).count) * 2)
-        for word in Self.common where low.contains(word) { counted -= Double(word.count) - 1.5 }
-        bits = pool > 0 ? max(0, counted) * log2(pool) : 0
+        // "abababab" is long but holds only two different characters.
+        bits = chars.isEmpty ? 0 : total * min(1, Double(Set(chars).count) * 2 / Double(chars.count))
         level = bits < 28 ? 0 : bits < 45 ? 1 : bits < 60 ? 2 : bits < 85 ? 3 : 4
     }
     static func label(_ level: Int) -> String {
