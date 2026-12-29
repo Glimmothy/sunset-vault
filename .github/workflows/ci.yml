@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tests
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check for private data
+        run: scripts/check-private.sh
+      - name: Build and test
+        run: xcodebuild test -quiet -project SunsetVault.xcodeproj -scheme SunsetVault -destination 'platform=macOS'
+
+  release-build:
+    name: Release build
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Also stops if the app got network access or demo code. Nothing is published.
+      - name: Build the way a release is built
+        run: scripts/release.sh 0.0
