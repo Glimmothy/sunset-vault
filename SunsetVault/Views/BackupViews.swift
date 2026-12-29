@@ -128,6 +128,9 @@ struct RestoreSheet: View {
         if store.phase == .unlocked {
             WarningBox(String(localized: "This replaces the \(store.data.accounts.count) accounts in the app now. You can bring them back with Undo last restore in Settings."))
         }
+        if store.phase == .locked {
+            WarningBox(String(localized: "This replaces the data that can't be opened. Accounts you added after this backup was made can't be brought back. Passwords this Mac can still open are kept, if their account is in the backup."))
+        }
         HStack {
             Spacer()
             Button("Cancel") { dismiss() }.buttonStyle(QuietButton()).keyboardShortcut(.cancelAction)

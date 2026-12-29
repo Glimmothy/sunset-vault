@@ -140,7 +140,7 @@ final class AppStore {
         await attempt {
             let approval = try await Gate.approve(String(localized: "open Sunset Vault"))
             do { data = try secure.unlock(approval) } catch let error as VaultError {
-                needsRescue = error == .damagedVault || error == .keyMissing
+                needsRescue = [.damagedVault, .keyMissing, .wrongKey].contains(error)
                 throw error
             }
             unlocked()
@@ -404,9 +404,11 @@ final class AppStore {
         let asked = phase
         await attempt {
             guard asked != .locked || needsRescue else { throw VaultError.locked }
-            _ = try await Gate.approve(String(localized: "restore a backup"))
+            let approval = try await Gate.approve(String(localized: "restore a backup"))
             // The app may have locked itself behind the prompt. Going on would replace data without a way back.
             guard phase == asked else { throw VaultError.locked }
+            var contents = contents
+            if phase == .locked { contents.keep(secure.survivingPasswords(for: contents.vault.accounts.map(\.id), approval)) }
             if phase == .unlocked { try secure.replaceAll(with: contents.vault, passwords: contents.passwords) }
             else { try secure.create(with: contents.vault, passwords: contents.passwords, replacing: true) }
             undo?.removeAllActions(withTarget: self)

@@ -4,7 +4,7 @@ import LocalAuthentication
 import Security
 
 enum VaultError: LocalizedError, Equatable {
-    case keychain(OSStatus), damagedVault, newerFormat, keyMissing, locked, noPassword
+    case keychain(OSStatus), damagedVault, newerFormat, keyMissing, wrongKey, locked, noPassword
     var errorDescription: String? {
         switch self {
         case .keychain(errSecAuthFailed), .keychain(errSecUserCanceled), .keychain(errSecInteractionNotAllowed):
@@ -13,6 +13,7 @@ enum VaultError: LocalizedError, Equatable {
         case .damagedVault: String(localized: "Your saved data could not be read. Nothing was deleted. You can restore a backup.")
         case .newerFormat: String(localized: "Your data was saved by a newer version of Sunset Vault. Open it with that version. Nothing was changed.")
         case .keyMissing: String(localized: "The key for your data is missing from this Mac's Keychain. Restore a backup to get your data back.")
+        case .wrongKey: String(localized: "The key for your data doesn't work on this Mac. If you have used Sunset Vault on this Mac before, restart it and try again first. On a new Mac, restore a backup.")
         case .locked: String(localized: "Sunset Vault is locked. Unlock it and try again.")
         case .noPassword: String(localized: "There is no saved password for this account.")
         }
@@ -203,7 +204,12 @@ final class SecureStore {
     func unlock(_ context: LAContext) throws -> VaultData {
         guard let saved = try storage.load() else { throw VaultError.keyMissing }
         guard let ring = try? PropertyListDecoder().decode(Keyring.self, from: saved) else { throw VaultError.damagedVault }
-        let key = SymmetricKey(data: try keys.load(ring.deviceKey).open(ring.vaultKey, bound: Self.keyBound, context: context))
+        let opened: Data
+        // Cancelling is no fault. Anything else means this chip can't use the key, such as after moving to a new Mac.
+        do { opened = try keys.load(ring.deviceKey).open(ring.vaultKey, bound: Self.keyBound, context: context) }
+        catch let error as LAError { throw error }
+        catch { throw VaultError.wrongKey }
+        let key = SymmetricKey(data: opened)
         let data = try read(file, key)
         keyring = ring; vaultKey = key
         return data
@@ -269,6 +275,18 @@ final class SecureStore {
         for id in ids {
             guard let sealed = ring.passwords[id] else { continue }
             out[id] = String(decoding: try device.open(sealed, bound: Data(id.uuidString.utf8), context: context), as: UTF8.self)
+        }
+        return out
+    }
+
+    /// What the Keychain still holds when the data file can't be read. Works while locked, and skips what this Mac can't open.
+    func survivingPasswords(for ids: [UUID], _ context: LAContext) -> [UUID: String] {
+        guard let saved = try? storage.load(), let ring = try? PropertyListDecoder().decode(Keyring.self, from: saved),
+              let device = try? keys.load(ring.deviceKey) else { return [:] }
+        var out: [UUID: String] = [:]
+        for id in ids {
+            guard let sealed = ring.passwords[id], let plain = try? device.open(sealed, bound: Data(id.uuidString.utf8), context: context) else { continue }
+            out[id] = String(decoding: plain, as: UTF8.self)
         }
         return out
     }
