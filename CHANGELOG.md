@@ -2,7 +2,7 @@
 
 What changed in each version, in plain words.
 
-## Not released yet
+## 1.2
 
 **Safer**
 

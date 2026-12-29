@@ -112,6 +112,7 @@ It does **not** sync with Apple's Passwords app. You can move passwords between 
 - [x] **0.6** Encrypted backup and restore
 - [x] **1.0** Quick search with Cmd+K, ready for Swedish, user guide and security review
 - [x] **1.1** Security fixes, a redrawn sunset and calmer screens, open source
+- [x] **1.2** Fixes for restore and backup problems that could lose data
 
 ## Add a language
 

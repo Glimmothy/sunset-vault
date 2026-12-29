@@ -2,7 +2,7 @@
 
 What protects your data, and what could still go wrong. This was written by the same AI that wrote the app. **No independent security expert has checked it.**
 
-It describes the code in this repository. [Fixed since 1.1](#fixed-since-11) lists what is not in the download yet.
+It describes version 1.2. Still on 1.1 or older? See [Fixed in 1.2](#fixed-in-12).
 
 ## What protects you
 
@@ -49,11 +49,11 @@ Automated tests cover: nothing readable in the data file, the Keychain item or a
 
 Not tested: moving to a second real Mac. The tests use a different key to stand in for it.
 
-## Fixed since 1.1
+## Fixed in 1.2
 
-These problems are in version 1.1 and earlier. The fixes are in the code, but **not in a download yet**:
+Version 1.1 and earlier have these problems. Update to get the fixes.
 
-| Severity | Problem in 1.1 | Until you have the fix |
+| Severity | Problem in 1.1 | If you can't update yet |
 |---|---|---|
 | High | After moving to a new Mac with your old files, the lock screen does not offer to restore a backup | Keep your backup and the old Mac |
 | High | Putting back an older copy of the data file deletes the passwords of newer accounts | Don't put back single files from Time Machine. Use a backup made in the app |
