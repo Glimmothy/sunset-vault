@@ -2,7 +2,7 @@
 
 What protects your data, and what could still go wrong. This was written by the same AI that wrote the app. **No independent security expert has checked it.**
 
-It describes version 1.2. Still on 1.1 or older? See [Fixed in 1.2](#fixed-in-12).
+It describes the newest code. Still on 1.1 or older? See [Fixed in 1.2](#fixed-in-12).
 
 ## What protects you
 

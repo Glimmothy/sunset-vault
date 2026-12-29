@@ -24,9 +24,12 @@ The sun on Home sinks as you go. When the last account is moved, it sets.
 - **New password** makes one for you. **Save to account** puts it where it belongs.
 - Changing a password here does not change it on the website. Do both.
 
-## Moving passwords from or to Apple's Passwords app
+## Bringing in passwords, or moving them to Apple's Passwords app
 
-**Settings > Apple's Passwords app** has Import and Export. The app does not sync with Passwords, it only reads and writes a file.
+**Settings > Import and export** reads and writes a CSV file. Nothing is synced.
+
+- **Import** reads files from Apple's Passwords app, 1Password, Bitwarden, Chrome, Edge, Brave and Firefox. You see everything before it is saved. Secure notes, cards and two-factor codes are not imported.
+- **Export** makes a file for Apple's Passwords app.
 
 That file holds your passwords and notes as readable text. **Delete it when you are done, then empty the Trash.**
 
@@ -41,6 +44,10 @@ Passwords never replaces a password it already has. If you changed one here, cha
 - **Without a backup, your data is gone if the Mac breaks.** The key can't leave this Mac.
 - On a new Mac, click **Restore a backup** on the welcome screen. If your old files were copied over, the button is on the lock screen after you try to unlock.
 - After a restore, **Settings > Undo last restore** brings back what you had before.
+
+## Family
+
+**Family > Add person** adds anyone whose accounts you look after. Choose their accounts, then follow the checklist to hand them over. Removing a person keeps their accounts and makes them yours.
 
 ## Reminders
 

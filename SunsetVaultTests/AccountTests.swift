@@ -92,4 +92,36 @@ final class AccountTests: XCTestCase {
         await store.unlock()
         XCTAssertEqual(try store.secure.passwords(for: [account.id], .init()), [account.id: "fake"])
     }
+
+    func testOwnFamilyMembers() async throws {
+        let store = await makeStore()
+        XCTAssertEqual(store.data.family.map(\.id), [.dad, .brother])
+        var anna = Person(name: "Anna")
+        store.change("add") { $0.save(anna) }
+        var account = store.data.accounts[0]; account.owner = anna.id; account.handoverSteps = [.agree]
+        store.save(account)
+        anna.name = "Anna B"; store.change("rename") { $0.save(anna) }
+        XCTAssertEqual(store.data.family.count, 3); XCTAssertEqual(store.data.name(of: anna.id), "Anna B")
+        XCTAssertEqual(AccountQuery(owner: anna.id).run(store.data).map(\.id), [account.id])
+        store.lock(); await store.unlock()
+        XCTAssertEqual(store.data.name(of: store.account(account.id)!.owner), "Anna B")
+        let count = store.data.accounts.count
+        store.change("remove") { $0.remove(anna) }
+        XCTAssertEqual(store.data.accounts.count, count); XCTAssertEqual(store.account(account.id)?.owner, .me); XCTAssertEqual(store.account(account.id)?.handoverSteps, [])
+    }
+
+    /// Exactly what version 1.1 writes: format 1, no "people", owners as plain words.
+    func testDataFromBeforeOwnFamilyMembersStillOpens() throws {
+        let json = #"""
+        {"format":1,"hasDemoData":false,"emails":[],"subscriptions":[],"accounts":[{"id":"00000000-0000-0000-0000-0000000000AA","service":"Bank","website":"","username":"me",
+        "twoFactor":"off","signIn":"password","category":"money","isFavorite":false,"isArchived":false,"notes":"","lastChanged":0,"owner":"dad","isDemo":false,
+        "moveSteps":[],"handoverSteps":["agree"],"hasPassword":false,"passwordReused":false}]}
+        """#
+        var data = try SecureStore.decode(Data(json.utf8))
+        XCTAssertEqual(data.accounts[0].owner, .dad); XCTAssertEqual(data.name(of: .dad), "Dad"); XCTAssertEqual(data.format, 1)
+        // An app from before can't read other owners, so the format goes up and it says "newer version" instead of "damaged".
+        data.save(Person(name: "Anna"))
+        XCTAssertEqual(data.format, 2)
+        XCTAssertEqual(try SecureStore.decode(JSONEncoder().encode(data)), data)
+    }
 }

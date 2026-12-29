@@ -22,7 +22,7 @@ These are what make it safe to use, so changes that break them can't go in:
 
 ## Set up
 
-You need a Mac with Apple silicon, macOS 27 and Xcode 27. No Apple developer account is needed.
+You need a Mac with Apple silicon and Xcode 27. The app must also work on macOS 15 and 26, so don't use anything newer without a fallback. No Apple developer account is needed.
 
 1. Fork the repository on GitHub, then clone your fork and open the folder in Terminal.
 2. Turn on the check that stops a commit or push with private data in it:
@@ -59,4 +59,4 @@ Tests never read your own passwords. They keep their data in memory and temporar
    ```
 4. Run the tests, open a pull request and say in plain words what changed. Add a screenshot with demo data if it can be seen.
 
-GitHub then runs the private data check, all tests and a release build on your pull request. Fix anything that fails before asking for a review.
+GitHub then runs the private data check, all tests on macOS 15, 26 and 27, and a release build on your pull request. Fix anything that fails before asking for a review.

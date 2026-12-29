@@ -3,33 +3,49 @@ import SwiftUI
 struct FamilyView: View {
     @Environment(AppStore.self) private var store
     @Environment(\.look) private var look
+    /// The person being added or renamed, if the name box is open.
+    @State private var naming: Person?
+    @State private var removing: Person?
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                PageHeader(title: String(localized: "Family"), detail: String(localized: "Who an account belongs to, and what is left to hand over")) {}
-                ForEach([Owner.dad, .brother]) { person($0) }
+                PageHeader(title: String(localized: "Family"), detail: String(localized: "Who an account belongs to, and what is left to hand over")) {
+                    Button("Add person") { naming = Person(name: "") }.buttonStyle(QuietButton())
+                }
+                if store.data.family.isEmpty {
+                    EmptyState(title: String(localized: "Whose accounts do you look after?"), text: String(localized: "Add a person, choose their accounts and follow a checklist to hand them over."),
+                               button: String(localized: "Add person")) { naming = Person(name: "") }.card()
+                }
+                ForEach(store.data.family) { person($0) }
             }
             .padding(.horizontal, 24).padding(.top, 44).padding(.bottom, 24).skyStrip()
         }
+        .sheet(item: $naming) { PersonEditor(draft: $0).environment(\.look, look) }
+        .confirmationDialog("Remove \(removing?.name ?? "")?", isPresented: .init(get: { removing != nil }, set: { if !$0 { removing = nil } }), presenting: removing) { person in
+            Button("Remove", role: .destructive) { store.change(String(localized: "Removed \(person.name)"), toast: true) { $0.remove(person) } }
+        } message: { _ in Text("Their accounts stay in the app and become yours. Their handover checklists are cleared.") }
     }
 
-    private func person(_ owner: Owner) -> some View {
+    private func person(_ person: Person) -> some View {
+        let owner = person.id
         let active = store.data.accounts.filter { !$0.isArchived }.sorted { $0.service.localizedStandardCompare($1.service) == .orderedAscending }
         let theirs = active.filter { $0.owner == owner }, others = active.filter { $0.owner != owner }
         return VStack(alignment: .leading, spacing: 12) {
             HStack {
-                CardTitle(owner.label)
+                CardTitle(person.name)
                 Text(theirs.count == 1 ? String(localized: "1 account") : String(localized: "\(theirs.count) accounts")).font(.system(size: 13)).foregroundStyle(look.muted)
                 Spacer()
                 Menu("Add account") {
                     ForEach(others) { a in Button(a.service) { set(a) { $0.owner = owner } } }
                     if others.isEmpty { Button("New account") { store.editingAccount = Account(owner: owner) } }
                 }
-                .menuStyle(.button).buttonStyle(QuietButton()).fixedSize().accessibilityLabel("Add an account for \(owner.label)")
+                .menuStyle(.button).buttonStyle(QuietButton()).fixedSize().accessibilityLabel("Add an account for \(person.name)")
+                IconButton(label: String(localized: "Rename \(person.name)"), symbol: "pencil") { naming = person }
+                IconButton(label: String(localized: "Remove \(person.name)"), symbol: "trash", tint: look.bad) { removing = person }
             }
             if theirs.isEmpty {
-                Text("Nothing here yet. Add an account that belongs to \(owner.label) and a handover checklist appears.").font(.system(size: 14)).foregroundStyle(look.secondary)
+                Text("Nothing here yet. Add an account that belongs to \(person.name) and a handover checklist appears.").font(.system(size: 14)).foregroundStyle(look.secondary)
             }
             ForEach(theirs) { HandoverRow(account: $0) }
         }
@@ -37,6 +53,31 @@ struct FamilyView: View {
         .card()
     }
     private func set(_ account: Account, _ body: (inout Account) -> Void) { var a = account; body(&a); store.save(a) }
+}
+
+struct PersonEditor: View {
+    @Environment(AppStore.self) private var store
+    @Environment(\.look) private var look
+    @Environment(\.dismiss) private var dismiss
+    @State var draft: Person
+
+    var body: some View {
+        let isNew = !store.data.family.contains { $0.id == draft.id }, name = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        VStack(alignment: .leading, spacing: 16) {
+            Text(isNew ? "Add person" : "Rename").font(.heading(24))
+            TextField("Name", text: $draft.name).textFieldStyle(.roundedBorder)
+            HStack {
+                Spacer()
+                Button("Cancel") { dismiss() }.buttonStyle(QuietButton()).keyboardShortcut(.cancelAction)
+                Button("Save") {
+                    draft.name = String(name.prefix(40))
+                    if store.change(String(localized: "Saved \(draft.name)"), { $0.save(draft) }) { dismiss() }
+                }
+                .buttonStyle(MainButton()).keyboardShortcut(.defaultAction).disabled(name.isEmpty)
+            }
+        }
+        .padding(24).frame(width: 360).background(look.card).foregroundStyle(look.text)
+    }
 }
 
 struct HandoverRow: View {

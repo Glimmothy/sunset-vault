@@ -2,6 +2,12 @@
 
 What changed in each version, in plain words.
 
+## Not released yet
+
+- Works on macOS 15 and 26 too, not only 27
+- Import passwords from 1Password, Bitwarden, Chrome, Edge, Brave and Firefox
+- Choose your own family members instead of only Dad and Brother. New vaults, and vaults where you change a person, can't be opened in 1.2 or older
+
 ## 1.2
 
 **Safer**

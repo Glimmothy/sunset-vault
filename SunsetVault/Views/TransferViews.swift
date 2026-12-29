@@ -42,11 +42,11 @@ struct PasswordsAppCard: View {
     @Environment(\.look) private var look
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            CardTitle(String(localized: "Apple's Passwords app"))
-            Text("Sunset Vault does not sync with Passwords. You can move passwords between them with a CSV file.")
+            CardTitle(String(localized: "Import and export"))
+            Text("Bring passwords from Apple's Passwords app, 1Password, Bitwarden, Chrome or Firefox with a CSV file, or move them to Passwords. Nothing is synced.")
                 .font(.system(size: 14)).foregroundStyle(look.secondary).fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
-                Button("Import") { store.transfer = .importCSV }.buttonStyle(QuietButton()).accessibilityLabel("Import from Passwords")
+                Button("Import") { store.transfer = .importCSV }.buttonStyle(QuietButton()).accessibilityLabel("Import passwords")
                 Button("Export") { store.transfer = .exportCSV }.buttonStyle(QuietButton()).accessibilityLabel("Export for Passwords")
                 Spacer()
                 Button("Open Passwords") { PasswordsApp.open(store) }.buttonStyle(QuietButton())
@@ -90,8 +90,8 @@ struct ImportSheet: View {
 
     private var start: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Import from Passwords").font(.heading(24))
-            Text("1. In Passwords, choose File > Export All Passwords to File.\n2. Save the CSV file somewhere you will find it.\n3. Choose it here. You see everything before it is saved.")
+            Text("Import passwords").font(.heading(24))
+            Text("1. Export your passwords as a CSV file. In Passwords, choose File > Export All Passwords to File. 1Password, Bitwarden, Chrome, Edge, Brave and Firefox can do it too.\n2. Save the file somewhere you will find it.\n3. Choose it here. You see everything before it is saved. Secure notes and cards are not imported.")
                 .font(.system(size: 14)).foregroundStyle(look.secondary).lineSpacing(4).fixedSize(horizontal: false, vertical: true)
             WarningBox(String(localized: "The CSV file holds your passwords as readable text. Anyone who opens it can read them. Don't mail it or put it in a cloud folder, and delete it when you are done."))
             if let problem { Text(problem).font(.system(size: 14)).foregroundStyle(look.bad).fixedSize(horizontal: false, vertical: true) }
@@ -135,7 +135,7 @@ struct ImportSheet: View {
             }
             .background(look.raised.opacity(0.35), in: .rect(cornerRadius: 9, style: .continuous))
             if rows.contains(where: \.entry.hasCodes) {
-                Text("Two-factor codes stay in Passwords. Sunset Vault only notes that two-factor is on.").font(.system(size: 13)).foregroundStyle(look.secondary)
+                Text("Two-factor codes are not imported. Sunset Vault only notes that two-factor is on.").font(.system(size: 13)).foregroundStyle(look.secondary)
             }
             HStack {
                 Spacer()

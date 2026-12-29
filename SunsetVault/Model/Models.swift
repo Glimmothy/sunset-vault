@@ -2,12 +2,32 @@ import Foundation
 
 /// Everything the app remembers, except passwords. Passwords live only in the Keychain.
 struct VaultData: Codable, Equatable {
-    static let currentFormat = 1
+    /// 2 added people with names of your own. Data without them opens as before.
+    static let currentFormat = 2
     var format = VaultData.currentFormat
     var emails: [EmailAddress] = []
     var accounts: [Account] = []
     var subscriptions: [Subscription] = []
     var hasDemoData = false
+    /// Missing in data from before format 2, which always had Dad and Brother.
+    var people: [Person]?
+
+    var family: [Person] { people ?? [Person(id: .dad, name: String(localized: "Dad")), Person(id: .brother, name: String(localized: "Brother"))] }
+    func name(of owner: Owner) -> String { owner == .me ? String(localized: "Me") : family.first { $0.id == owner }?.name ?? String(localized: "Someone else") }
+
+    /// Adds a person, or renames one you already have.
+    mutating func save(_ person: Person) {
+        var list = family
+        if let i = list.firstIndex(where: { $0.id == person.id }) { list[i] = person } else { list.append(person) }
+        people = list
+        format = Self.currentFormat
+    }
+    /// Their accounts become yours again. No account is deleted.
+    mutating func remove(_ person: Person) {
+        people = family.filter { $0.id != person.id }
+        format = Self.currentFormat
+        for i in accounts.indices where accounts[i].owner == person.id { accounts[i].owner = .me; accounts[i].handoverSteps = [] }
+    }
 
     /// Remembers which old email an account is leaving, so finished moves still show in the checklist.
     func trackMove(_ account: inout Account, from previous: UUID?) {
@@ -106,15 +126,15 @@ enum Category: String, Choice {
     var isImportant: Bool { self == .money || self == .login }
 }
 
-enum Owner: String, Choice {
-    case me, dad, brother
-    var label: String {
-        switch self {
-        case .me: String(localized: "Me")
-        case .dad: String(localized: "Dad")
-        case .brother: String(localized: "Brother")
-        }
-    }
+/// Who an account belongs to. Saved as plain text: "me", "dad", "brother" or a made-up id.
+struct Owner: RawRepresentable, Codable, Hashable {
+    let rawValue: String
+    static let me = Owner(rawValue: "me"), dad = Owner(rawValue: "dad"), brother = Owner(rawValue: "brother")
+}
+
+struct Person: Codable, Identifiable, Hashable {
+    var id = Owner(rawValue: UUID().uuidString)
+    var name: String
 }
 
 enum MoveStep: String, Choice {

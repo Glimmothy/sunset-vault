@@ -14,9 +14,19 @@ concurrency:
 
 jobs:
   test:
-    name: Tests
-    runs-on: xcode-27
+    name: Tests on ${{ matrix.system }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: macOS 27, runner: xcode-27, xcode: Xcode }
+          - { system: macOS 26, runner: macos-26, xcode: Xcode }
+          # The default there is Xcode 16, which is older than this project.
+          - { system: macOS 15, runner: macos-15, xcode: Xcode_26.3 }
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/${{ matrix.xcode }}.app/Contents/Developer
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

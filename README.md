@@ -9,7 +9,7 @@ It helps you move everything off an old or hacked email, one account at a time.
 
 [Download](https://github.com/Glimmothy/sunset-vault/releases) · [User guide](docs/GUIDE.md) · [Security review](docs/SECURITY.md) · [What changed](CHANGELOG.md) · [Contribute](CONTRIBUTING.md)
 
-macOS 27 or later · Apple silicon · Native SwiftUI · No internet access · No third-party code · MIT license
+macOS 15 or later · Apple silicon · Native SwiftUI · No internet access · No third-party code · MIT license
 
 </div>
 
@@ -39,7 +39,8 @@ It is **not** the right app if you need any of this:
 | **Move checklist** | Accounts still on an old or hacked email, most important first, with five steps each |
 | **Passwords** | Generator, strength meter and a check for reused passwords. Hidden until you approve |
 | **Subscriptions** | Prices, free trials, a chart by category, a renewal calendar, reminders and a menu bar item |
-| **Family** | Mark who an account belongs to and follow a checklist to hand it over |
+| **Import** | Bring passwords from Apple's Passwords app, 1Password, Bitwarden, Chrome, Edge, Brave or Firefox |
+| **Family** | Add people, mark who an account belongs to and follow a checklist to hand it over |
 | **Backup** | One encrypted file with everything in it, checked as soon as it is made. Restore it on this Mac or a new one |
 | **Quick search** | Press Cmd+K to jump to any account or action |
 | **Themes** | Three built in, plus an editor for your own colors and background picture |
@@ -68,7 +69,7 @@ Everything in these pictures is made up.
 
 ## Install
 
-You need a Mac with **Apple silicon** (M1 or later) and **macOS 27 or later**. Check yours under Apple menu > **About This Mac**.
+You need a Mac with **Apple silicon** (M1 or later) and **macOS 15 or later**. Version 1.2 and older need macOS 27. Check yours under Apple menu > **About This Mac**.
 
 1. Open [Releases](https://github.com/Glimmothy/sunset-vault/releases) and download the `Sunset-Vault` zip under **Assets** of the version marked **Latest**.
 2. Double-click the zip, then drag **Sunset Vault** into your Applications folder.
