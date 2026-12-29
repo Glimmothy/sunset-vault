@@ -159,7 +159,7 @@ struct RemindersCard: View {
             }
             row("Show the next renewal in the menu bar", $prefs.showInMenuBar)
             row("Hide names and prices in reminders and the menu bar", $prefs.hideNames)
-            Text("Reminders come at 9 in the morning. They never contain passwords. Open the app now and then so new dates get planned.")
+            Text("Reminders come at 9 in the morning. They never contain passwords. The menu bar keeps showing the next renewal while the app is locked, unless names are hidden. Open the app now and then so new dates get planned.")
                 .font(.system(size: 13)).foregroundStyle(look.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
