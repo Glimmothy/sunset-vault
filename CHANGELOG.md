@@ -2,6 +2,19 @@
 
 What changed in each version, in plain words.
 
+## Not released yet
+
+**Safer**
+
+- On a new Mac with your old files, the lock screen now offers to restore a backup
+- Putting back an older data file no longer deletes the passwords of newer accounts
+- If undoing a restore fails, nothing is lost
+- Restoring over damaged data keeps newer passwords that are still in the Keychain, and says what can't be brought back
+- Backups work right after you save a theme with your own colors
+- A failed backup no longer ruins the file it would replace
+- A name or word with a year no longer counts as strong. **Check for reuse** also rates your saved passwords again
+- Export says that notes are in the file, and Settings says that the menu bar shows the next renewal while locked
+
 ## 1.1
 
 **Safer**

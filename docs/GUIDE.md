@@ -28,7 +28,7 @@ The sun on Home sinks as you go. When the last account is moved, it sets.
 
 **Settings > Apple's Passwords app** has Import and Export. The app does not sync with Passwords, it only reads and writes a file.
 
-That file holds your passwords as readable text. **Delete it when you are done, then empty the Trash.**
+That file holds your passwords and notes as readable text. **Delete it when you are done, then empty the Trash.**
 
 Passwords never replaces a password it already has. If you changed one here, change it by hand there.
 
@@ -36,10 +36,10 @@ Passwords never replaces a password it already has. If you changed one here, cha
 
 **File > Make a backup** saves one encrypted file. Do it now and then, and keep a copy outside your Mac.
 
-- The backup password needs at least 10 characters and must be hard to guess.
+- The backup password needs at least 10 characters and must be hard to guess. A few random words work well. A name with a year does not.
 - Write the backup password down. Without it, nobody can open the backup.
 - **Without a backup, your data is gone if the Mac breaks.** The key can't leave this Mac.
-- On a new Mac, click **Restore a backup** on the welcome screen.
+- On a new Mac, click **Restore a backup** on the welcome screen. If your old files were copied over, the button is on the lock screen after you try to unlock.
 - After a restore, **Settings > Undo last restore** brings back what you had before.
 
 ## Reminders
@@ -67,5 +67,5 @@ To move between buttons with Tab, turn on **System Settings > Keyboard > Keyboar
 |---|---|
 | macOS won't open the app | System Settings > Privacy & Security > Open Anyway |
 | macOS asks about the Keychain after an update | Enter your Mac password and choose **Always Allow** |
-| "Your data can't be opened on this Mac" | Click **Restore a backup** on the lock screen |
+| "Your data can't be opened on this Mac" | On the Mac you always use, restart it and try again. If that doesn't help, or on a new Mac, click **Restore a backup** on the lock screen |
 | No reminders | System Settings > Notifications > Sunset Vault |
