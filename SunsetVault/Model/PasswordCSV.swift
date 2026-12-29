@@ -5,9 +5,9 @@ enum CSVError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .tooLarge: String(localized: "This file is too large to be a password export. Nothing was imported.")
-        case .notText: String(localized: "This file is not readable text. Choose the CSV file you exported from Passwords.")
+        case .notText: String(localized: "This file is not readable text. Choose the CSV file you exported.")
         case .damaged: String(localized: "This CSV file is damaged. A quotation mark is missing. Nothing was imported.")
-        case .wrongColumns: String(localized: "This file has no Username and Password columns, so it is not an export from Passwords.")
+        case .wrongColumns: String(localized: "This file has no Username and Password columns, so it is not a password export this app can read.")
         case .empty: String(localized: "There are no passwords in this file.")
         }
     }
@@ -17,9 +17,12 @@ struct CSVEntry: Equatable {
     var title = "", url = "", username = "", password = "", notes = ""
     /// The code generator's secret is not kept, only that there is one.
     var hasCodes = false
+    /// The file came from Apple's Passwords app, so that app already has this password.
+    var isInPasswords = true
 }
 
-/// The file format of Apple's Passwords app: Title, URL, Username, Password, Notes, OTPAuth.
+/// Writes the file format of Apple's Passwords app: Title, URL, Username, Password, Notes, OTPAuth.
+/// Reads that one, and the exports of 1Password, Bitwarden, Chrome (also Edge and Brave) and Firefox.
 enum PasswordCSV {
     static let maxBytes = 5_000_000
     static let maxRows = 10_000
@@ -31,13 +34,18 @@ enum PasswordCSV {
         if text.hasPrefix("\u{FEFF}") { text.removeFirst() }
         let table = try rows(text)
         guard let header = table.first?.map({ $0.trimmingCharacters(in: .whitespaces).lowercased() }) else { throw CSVError.empty }
-        func column(_ name: String) -> Int? { header.firstIndex(of: name) }
-        guard let user = column("username"), let pass = column("password") else { throw CSVError.wrongColumns }
-        let title = column("title"), url = column("url"), notes = column("notes"), codes = column("otpauth")
+        func column(_ names: String...) -> Int? { names.lazy.compactMap { header.firstIndex(of: $0) }.first }
+        guard let user = column("username", "login_username"), let pass = column("password", "login_password") else { throw CSVError.wrongColumns }
+        let title = column("title", "name"), url = column("url", "login_uri"), notes = column("notes", "note"), codes = column("otpauth", "login_totp")
+        // Bitwarden mixes secure notes with logins, and puts several addresses in one cell.
+        let kind = column("login_password") == nil ? nil : column("type"), hasManyURLs = column("login_uri") != nil
+        let isInPasswords = Set(header).isSubset(of: columns.map { $0.lowercased() })
         let entries = table.dropFirst().compactMap { row -> CSVEntry? in
             func cell(_ i: Int?) -> String { i.flatMap { $0 < row.count ? row[$0] : nil } ?? "" }
-            let entry = CSVEntry(title: cell(title).trimmingCharacters(in: .whitespacesAndNewlines), url: cell(url).trimmingCharacters(in: .whitespacesAndNewlines),
-                                 username: cell(user).trimmingCharacters(in: .whitespacesAndNewlines), password: cell(pass), notes: cell(notes), hasCodes: !cell(codes).isEmpty)
+            guard kind == nil || cell(kind).lowercased() == "login" else { return nil }
+            let address = hasManyURLs ? String(cell(url).prefix { $0 != "," }) : cell(url)
+            let entry = CSVEntry(title: cell(title).trimmingCharacters(in: .whitespacesAndNewlines), url: address.trimmingCharacters(in: .whitespacesAndNewlines),
+                                 username: cell(user).trimmingCharacters(in: .whitespacesAndNewlines), password: cell(pass), notes: cell(notes), hasCodes: !cell(codes).isEmpty, isInPasswords: isInPasswords)
             return entry.title.isEmpty && entry.url.isEmpty && entry.username.isEmpty ? nil : entry
         }
         guard !entries.isEmpty else { throw CSVError.empty }

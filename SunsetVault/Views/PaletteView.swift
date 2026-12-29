@@ -46,7 +46,7 @@ enum Palette {
         } + [
             PaletteItem(id: "backup", title: String(localized: "Make a backup"), detail: "⇧⌘B", symbol: "externaldrive") { $0.transfer = .backup },
             PaletteItem(id: "restore", title: String(localized: "Restore a backup"), symbol: "clock.arrow.circlepath") { $0.transfer = .restore },
-            PaletteItem(id: "import", title: String(localized: "Import from Passwords"), symbol: "square.and.arrow.down") { $0.transfer = .importCSV },
+            PaletteItem(id: "import", title: String(localized: "Import passwords"), symbol: "square.and.arrow.down") { $0.transfer = .importCSV },
             PaletteItem(id: "export", title: String(localized: "Export for Passwords"), symbol: "square.and.arrow.up") { $0.transfer = .exportCSV },
             PaletteItem(id: "passwords-app", title: String(localized: "Open Passwords"), symbol: "arrow.up.forward.app") { PasswordsApp.open($0) },
             PaletteItem(id: "reuse", title: String(localized: "Check for reused passwords"), symbol: "key") { s in Task { await s.checkReuse() } },

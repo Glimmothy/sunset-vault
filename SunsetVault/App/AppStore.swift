@@ -348,7 +348,7 @@ final class AppStore {
                 account.passwordReused = false
                 // The file does not say when it was changed, so the score treats it as old.
                 account.passwordChanged = nil
-                account.exported = .now
+                account.exported = e.isInPasswords ? .now : nil
             }
             account.lastChanged = .now
             if let i = new.accounts.firstIndex(where: { $0.id == account.id }) { new.accounts[i] = account } else { new.accounts.append(account) }

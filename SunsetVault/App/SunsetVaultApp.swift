@@ -81,7 +81,7 @@ struct AppCommands: Commands {
                 .disabled(store.phase != .unlocked)
         }
         CommandGroup(replacing: .importExport) {
-            Button("Import from Passwords") { store.transfer = .importCSV }.disabled(store.phase != .unlocked)
+            Button("Import passwords") { store.transfer = .importCSV }.disabled(store.phase != .unlocked)
             Button("Export for Passwords") { store.transfer = .exportCSV }.disabled(store.phase != .unlocked)
             Divider()
             Button("Make a backup") { store.transfer = .backup }.keyboardShortcut("b", modifiers: [.command, .shift]).disabled(store.phase != .unlocked)

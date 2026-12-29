@@ -110,4 +110,32 @@ final class ImportTests: XCTestCase {
         XCTAssertEqual(ImportRow.plan(entries, accounts: accounts).filter { $0.note == .fillsIn }.count, 8_000)
         XCTAssertLessThan(Date.now.timeIntervalSince(start), 5)
     }
+
+    func testReadsOtherPasswordManagers() throws {
+        let want = CSVEntry(title: "Shop", url: "https://shop.example.com/", username: "me", password: "a,b", notes: "hi", isInPasswords: false)
+        // Chrome, Edge and Brave
+        XCTAssertEqual(try read("name,url,username,password,note\nShop,https://shop.example.com/,me,\"a,b\",hi"), [want])
+        // 1Password
+        XCTAssertEqual(try read("Title,Url,Username,Password,OTPAuth,Favorite,Archived,Tags,Notes\nShop,https://shop.example.com/,me,\"a,b\",,false,false,,hi"), [want])
+        // Bitwarden: the secure note is left out, and only the first address is used.
+        var codes = want; codes.hasCodes = true
+        XCTAssertEqual(try read("""
+        folder,favorite,type,name,notes,fields,reprompt,login_uri,login_username,login_password,login_totp
+        ,,login,Shop,hi,,0,"https://shop.example.com/,https://other.example.com",me,"a,b",FAKE
+        ,,note,My secret note,do not import,,0,,,,
+        """), [codes])
+        // Firefox has no names, so the site is used.
+        let fox = try read("\"url\",\"username\",\"password\",\"httpRealm\",\"formActionOrigin\",\"guid\",\"timeCreated\",\"timeLastUsed\",\"timePasswordChanged\"\n\"https://shop.example.com\",\"me\",\"x\",,\"https://shop.example.com\",\"{1}\",\"1\",\"1\",\"1\"")
+        XCTAssertEqual(ImportRow.plan(fox, accounts: []).map(\.service), ["shop.example.com"])
+        // A bank statement that happens to have a name column is still refused.
+        XCTAssertThrowsError(try read("name,amount\nShop,1")) { XCTAssertEqual($0 as? CSVError, .wrongColumns) }
+    }
+
+    /// Passwords from elsewhere are new to Apple's Passwords app, so the next export must offer them.
+    func testOnlyImportsFromPasswordsCountAsExported() async throws {
+        let (store, _) = await makeStore()
+        XCTAssertTrue(store.importRows(ImportRow.plan(try read("name,url,username,password,note\nA,https://a.example.com,me,x,"), accounts: [])))
+        XCTAssertTrue(store.importRows(ImportRow.plan(try read("Title,URL,Username,Password,Notes,OTPAuth\nB,https://b.example.com,me,x,,"), accounts: store.data.accounts)))
+        XCTAssertNil(store.data.accounts[0].exported); XCTAssertNotNil(store.data.accounts[1].exported)
+    }
 }
