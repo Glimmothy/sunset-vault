@@ -117,7 +117,7 @@ final class AppStore {
             _ = try await Gate.approve(String(localized: "protect your new vault"))
             var fresh = VaultData()
             fresh.emails = emails
-            if demo { DemoData.add(to: &fresh) }
+            if demo { DemoData.add(to: &fresh) } else { fresh.people = [] }
             var fake: [UUID: String] = [:]
             if demo {
                 fake = DemoData.passwords(for: fresh)

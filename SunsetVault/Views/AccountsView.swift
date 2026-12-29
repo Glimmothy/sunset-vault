@@ -41,7 +41,7 @@ struct AccountsView: View {
 
             Menu {
                 Picker("Category", selection: $query.category) { Text("All categories").tag(Category?.none); ForEach(Category.allCases) { Text($0.label).tag(Category?.some($0)) } }
-                Picker("Belongs to", selection: $query.owner) { Text("Everyone").tag(Owner?.none); ForEach(Owner.allCases) { Text($0.label).tag(Owner?.some($0)) } }
+                Picker("Belongs to", selection: $query.owner) { Text("Everyone").tag(Owner?.none); Text("Me").tag(Owner?.some(.me)); ForEach(store.data.family) { Text($0.name).tag(Owner?.some($0.id)) } }
                 Picker("Email", selection: $query.emailID) { Text("All emails").tag(UUID?.none); ForEach(store.data.emails) { Text($0.address).tag(UUID?.some($0.id)) } }
                 Divider()
                 Toggle("Two-factor is off", isOn: $query.withoutTwoFactor)
@@ -63,7 +63,7 @@ struct AccountsView: View {
             ForEach(groups, id: \.title) { group in
                 Section {
                     ForEach(group.accounts) { account in
-                        AccountRow(account: account, email: store.data.emails.first { $0.id == account.emailID }, narrow: listWidth < 440)
+                        AccountRow(account: account, email: store.data.emails.first { $0.id == account.emailID }, owner: store.data.name(of: account.owner), narrow: listWidth < 440)
                             .tag(account.id)
                             .listRowSeparator(.hidden)
                             .listRowInsets(EdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 12))
@@ -105,6 +105,7 @@ struct AccountRow: View {
     @Environment(\.look) private var look
     let account: Account
     let email: EmailAddress?
+    let owner: String
     var narrow = false
     var body: some View {
         HStack(spacing: 12) {
@@ -122,7 +123,7 @@ struct AccountRow: View {
             .lineLimit(1)
             Spacer(minLength: 12)
             if !narrow {
-                if account.owner != .me { Text(account.owner.label).font(.system(size: 13)).foregroundStyle(look.secondary) }
+                if account.owner != .me { Text(owner).font(.system(size: 13)).foregroundStyle(look.secondary) }
                 Text(account.twoFactor == .off ? String(localized: "Two-factor off") : account.twoFactor.label)
                     .font(.system(size: 13)).foregroundStyle(account.twoFactor == .off ? look.text : look.muted).lineLimit(1)
                     .frame(width: 128, alignment: .trailing)
@@ -200,7 +201,7 @@ struct AccountDetail: View {
                 Field(label: String(localized: "Sign-in method"), value: account.signIn.label)
                 Field(label: String(localized: "Two-factor"), value: account.twoFactor.label, warn: account.twoFactor == .off)
                 Field(label: String(localized: "Category"), value: account.category.label)
-                Field(label: String(localized: "Belongs to"), value: account.owner.label)
+                Field(label: String(localized: "Belongs to"), value: store.data.name(of: account.owner))
                 Field(label: String(localized: "Last changed"), value: account.lastChanged.formatted(date: .long, time: .omitted))
                 if !account.notes.isEmpty { Field(label: String(localized: "Notes"), value: account.notes) }
             }
@@ -237,7 +238,7 @@ struct AccountEditor: View {
                 }
                 Section {
                     Picker("Category", selection: $draft.category) { ForEach(Category.allCases) { Text($0.label).tag($0) } }
-                    Picker("Belongs to", selection: $draft.owner) { ForEach(Owner.allCases) { Text($0.label).tag($0) } }
+                    Picker("Belongs to", selection: $draft.owner) { Text("Me").tag(Owner.me); ForEach(store.data.family) { Text($0.name).tag($0.id) } }
                     Toggle("Favorite", isOn: $draft.isFavorite)
                     DatePicker("Last changed", selection: $draft.lastChanged, in: ...Date.now, displayedComponents: .date)
                 }
